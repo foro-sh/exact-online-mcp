@@ -98,16 +98,17 @@ nobody stores are removed by foro after a day. `content_base64` still works for 
 
 ### Project storage
 
-Uploads need foro's project storage (foro-sh/platform#2114), which injects `FORO_STORAGE_URL` and
-`FORO_STORAGE_TOKEN` into the deploy. Turn it on in `pyproject.toml` and redeploy:
+Uploads use foro's [project storage](https://docs.foro.sh/storage), which injects
+`FORO_STORAGE_URL` and `FORO_STORAGE_TOKEN` into the deploy. This repo's `pyproject.toml` turns it
+on:
 
 ```toml
 [tool.foro]
 storage = true
 ```
 
-There's no bucket, key or secret to set up, and an `egress` allowlist gets the storage hosts added
-on its own. Without project storage, `create_upload` says how to turn it on.
+There's no bucket, key or secret to set up. Project storage needs a Starter plan or higher: on a
+lower plan the deploy fails. Without project storage, `create_upload` says how to turn it on.
 
 Claude.ai's code execution sandbox only reaches allowed domains: an org owner has to add the
 storage host in `upload_url` before an agent there can PUT the file. Without that, give
