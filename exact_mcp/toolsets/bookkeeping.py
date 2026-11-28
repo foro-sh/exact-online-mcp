@@ -5,16 +5,18 @@ read-only, so a foro project policy can allow them and keep the writes off."""
 import base64
 import binascii
 import re
+import shlex
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Annotated, Literal
 
+import httpx
 from fastmcp import FastMCP
 from pydantic import AfterValidator, BaseModel, Field
 
-from .. import matching, odata
+from .. import matching, odata, tokens, uploads
 from ..client import ExactError
 from ..tools import JOURNAL_TYPES, VAT_CODE_FIELDS, Division, Limit
 from .documents import MAX_ATTACHMENT_BYTES
@@ -845,9 +847,43 @@ def register(tool, get_client) -> None:
         return {"created": True, "ID": created.get("ID"), "account": body}
 
     @tool(writes=True)
+    async def create_upload(
+        file_name: Annotated[
+            str | None, Field(description="The local file you'll upload, for the curl command.")
+        ] = None,
+    ) -> dict:
+        """A short-lived URL to upload a file to, for upload_document(upload_id). PUT the file to
+        upload_url from a shell, as in `curl`; never inline its bytes in a tool call. Then call
+        upload_document(upload_id). The URL works for 15 minutes and takes one PDF, PNG, JPEG or XML
+        file. If your sandbox can't reach the URL's host, its domain has to be allowlisted."""
+        signed = await uploads.create(tokens.caller()[1])
+        method, headers = signed.get("method", "PUT"), signed.get("headers") or {}
+        curl = ["curl", "--fail", "-T", file_name or "invoice.pdf"]
+        if method != "PUT":
+            curl += ["-X", method]
+        for name, value in headers.items():
+            curl += ["-H", f"{name}: {value}"]
+        return {
+            "upload_id": signed["upload_id"],
+            "upload_url": signed["url"],
+            "method": method,
+            "headers": headers,
+            "expires_at": signed.get("expires_at"),
+            "max_bytes": MAX_ATTACHMENT_BYTES,
+            "curl": shlex.join([*curl, signed["url"]]),
+        }
+
+    @tool(writes=True)
     async def upload_document(
-        file_name: Annotated[str, Field(description="The file's name, such as invoice-2026-114.pdf.")],
-        content_base64: Annotated[str, Field(description="The file, Base64-encoded.")],
+        file_name: Annotated[
+            str | None,
+            Field(description="The file's name, such as invoice-2026-114.pdf. Required with content_base64."),
+        ] = None,
+        content_base64: Annotated[
+            str | None,
+            Field(description="The file, Base64-encoded. Only for tiny files; use create_upload otherwise."),
+        ] = None,
+        upload_id: Annotated[str | None, Field(description="A file uploaded through create_upload.")] = None,
         kind: Literal["purchase_invoice", "sales_invoice"] = "purchase_invoice",
         subject: Annotated[str | None, Field(description="Default: the file name.")] = None,
         account_id: Annotated[str | None, Field(description="The supplier or customer it is from or to.")] = None,
@@ -855,15 +891,37 @@ def register(tool, get_client) -> None:
         division: Division = None,
     ) -> dict:
         """Store an invoice's file in Exact as a document, to book with book_purchase_invoice's
-        document_id, so the booking and its source stay together."""
+        document_id, so the booking and its source stay together. Give the file as an upload_id
+        from create_upload, or, for a tiny file only, as content_base64."""
+        if (content_base64 is None) == (upload_id is None):
+            raise ValueError("Give either upload_id or content_base64, not both or neither.")
+        if upload_id is None:
+            if not file_name:
+                raise ValueError("file_name is required with content_base64.")
+            try:
+                data = base64.b64decode(content_base64, validate=True)
+            except (binascii.Error, ValueError) as err:
+                raise ValueError("content_base64 isn't valid Base64.") from err
+            if not data:
+                raise ValueError("The file is empty.")
+            if len(data) > MAX_ATTACHMENT_BYTES:
+                raise ValueError(
+                    f"The file is {len(data):,} bytes; at most {MAX_ATTACHMENT_BYTES:,} can be uploaded here."
+                )
+            return await _store_document(data, file_name, kind, subject, account_id, document_date, division)
+        caller = tokens.caller()[1]
+        data, extension = await uploads.take(upload_id, caller)
+        result = await _store_document(
+            data, file_name or "document" + extension, kind, subject, account_id, document_date, division
+        )
         try:
-            data = base64.b64decode(content_base64, validate=True)
-        except (binascii.Error, ValueError) as err:
-            raise ValueError("content_base64 isn't valid Base64.") from err
-        if not data:
-            raise ValueError("The file is empty.")
-        if len(data) > MAX_ATTACHMENT_BYTES:
-            raise ValueError(f"The file is {len(data):,} bytes; at most {MAX_ATTACHMENT_BYTES:,} can be uploaded here.")
+            await uploads.delete(upload_id, caller)
+        except (uploads.UploadError, httpx.HTTPError) as err:
+            # The document is in Exact, so don't fail the call and invite a retry that stores it twice.
+            result["warning"] = f"{err} Don't call upload_document with this upload_id again."
+        return result
+
+    async def _store_document(data, file_name, kind, subject, account_id, document_date, division) -> dict:
         client = await get_client()
         div = await client.division(division)
         types = await client.list(
