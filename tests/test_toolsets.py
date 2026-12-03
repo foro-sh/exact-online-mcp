@@ -59,6 +59,8 @@ async def test_every_toolset_is_known_and_only_bookkeeping_writes(server):
         "match_open_items",
     }
     assert len(listed) == 16 + 9
+    # Writes stay in the administration; reads can carry text other parties wrote.
+    assert all(t.annotations.open_world_hint is (t.name not in writes) for t in listed)
 
 
 async def test_get_sales_order_adds_its_lines(server, exact):

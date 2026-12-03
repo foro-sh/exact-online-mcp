@@ -260,9 +260,12 @@ async def _balances(client, division, which, year, period, filters=()) -> list[d
     return lines
 
 
+# Reads stay open-world: Exact holds text other parties wrote (supplier documents, bank
+# imports), which an agent must treat as untrusted.
 READ = ToolAnnotations(read_only_hint=True, open_world_hint=True)
-# Writes only add records (an entry, an account, a match), never change or delete one.
-WRITE = ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=True)
+# Writes only add records (an entry, an account, a match), never change or delete one, and
+# only into this administration: nothing they write leaves for anyone outside it.
+WRITE = ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=False)
 
 
 def toolset_tools(mcp: FastMCP, toolset: str) -> Callable:
