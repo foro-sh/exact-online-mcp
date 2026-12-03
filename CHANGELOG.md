@@ -1,3 +1,12 @@
+## [0.6.2](https://github.com/foro-sh/exact-online-mcp/compare/v0.6.1...v0.6.2) (2026-12-03)
+
+### Bug Fixes
+
+* declare writes closed-world so they don't read as exfiltration ([cf0df89](https://github.com/foro-sh/exact-online-mcp/commit/cf0df897459d021bf27702e8982ce5a8e57d81d5))
+* **deps:** upgrade fastmcp, joserfc and opentelemetry-api for advisories ([828c15c](https://github.com/foro-sh/exact-online-mcp/commit/828c15cf2679937bbbf2fe564b8b1a4f63819ebf))
+* merge closed-world writes and dependency advisories ([#27](https://github.com/foro-sh/exact-online-mcp/issues/27)) ([13b69a3](https://github.com/foro-sh/exact-online-mcp/commit/13b69a345ac44e044f60352d39711bb46f4e65ad))
+* pin open-world annotations on every tool and the tested fastmcp floor ([eaba93d](https://github.com/foro-sh/exact-online-mcp/commit/eaba93d8c28c36fe95945dba2ab7df3584222ca3))
+
 ## [0.6.1](https://github.com/foro-sh/exact-online-mcp/compare/v0.6.0...v0.6.1) (2026-11-25)
 
 ### Bug Fixes
