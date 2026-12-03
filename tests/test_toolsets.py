@@ -43,6 +43,9 @@ async def test_every_tool_is_listed_without_an_env_var(monkeypatch):
     assert "dry_run" in server.instructions
     async with Client(server) as mcp:
         assert {p.name for p in await mcp.list_prompts()} == {"book_purchase_invoices", "reconcile_open_items"}
+        tools = await mcp.list_tools()
+    # Writes stay in the administration; reads can carry text other parties wrote.
+    assert all(t.annotations.open_world_hint is t.annotations.read_only_hint for t in tools)
 
 
 async def test_every_toolset_is_known_and_only_bookkeeping_writes(server):
