@@ -145,10 +145,14 @@ You connect it once from the foro dashboard, and from then on foro refreshes it.
 
 ## Setup
 
+The quickest way is the Exact Online blueprint in the foro dashboard (*Blueprints*, then
+*Exact Online*). It asks for your country, deploys this server and signs you in to Exact on the
+right host, so steps 2 and 3 below are done for you. You still need the app from step 1.
+
 **1. Register an Exact app.** Sign in to Exact Online for your region, open the admin menu to
 the right of the Exact Online logo and choose *Import/Export*. Under *Other*, click
 *App registrations*, then *New*. Give it any name and the redirect URL
-`https://foro.sh/api/upstream-grants/callback`, save, and note the client ID and secret
+`https://app.foro.sh/api/upstream-grants/callback`, save, and note the client ID and secret
 ([video walkthrough](https://www.loom.com/share/c7b89ce4b1f441a897800bd61c3afd82)). An app
 registered here has no rights of its own: its token can do whatever the Exact user who connects
 it in step 3 may do. To book, that user's roles in Exact must allow booking entries and adding
@@ -162,11 +166,23 @@ accounts and documents in the division.
 | `EXACT_REGION` | `nl` (default), `be`, `de`, `uk`, `fr`, `es` or `us` |
 | `EXACT_DIVISION` | Optional: the default division number |
 
-**3. Connect.** Deploy, then under *Upstream grants* on the same Env tab, click *Connect* on the
-`exact` row. The server declares the grant in its `pyproject.toml`, so the endpoints are filled
-in; add your client ID from step 1. Outside the Netherlands, change `start.exactonline.nl` in
-both URLs to your region's host. Sign in to Exact and approve access, and you're back on the
-Env tab. Redeploy if you changed a secret in step 2.
+**3. Connect.** Deploy, then under *Upstream grants* on the same Env tab, click *Add grant*.
+Name it `exact`, and fill in your client ID from step 1, `EXACT_CLIENT_SECRET` as the client
+secret, and your region's endpoints:
+
+| Region | Authorization URL | Token endpoint |
+| --- | --- | --- |
+| `nl` | `https://start.exactonline.nl/api/oauth2/auth` | `https://start.exactonline.nl/api/oauth2/token` |
+| `be` | `https://start.exactonline.be/api/oauth2/auth` | `https://start.exactonline.be/api/oauth2/token` |
+| `de` | `https://start.exactonline.de/api/oauth2/auth` | `https://start.exactonline.de/api/oauth2/token` |
+| `uk` | `https://start.exactonline.co.uk/api/oauth2/auth` | `https://start.exactonline.co.uk/api/oauth2/token` |
+| `fr` | `https://start.exactonline.fr/api/oauth2/auth` | `https://start.exactonline.fr/api/oauth2/token` |
+| `es` | `https://start.exactonline.es/api/oauth2/auth` | `https://start.exactonline.es/api/oauth2/token` |
+| `us` | `https://start.exactonline.com/api/oauth2/auth` | `https://start.exactonline.com/api/oauth2/token` |
+
+Both URLs must be on the host your Exact administration runs on, the same one `EXACT_REGION`
+names: a code Exact issues in one country can't be exchanged in another. Sign in to Exact and
+approve access, and you're back on the Env tab. Redeploy if you changed a secret in step 2.
 
 Until the grant exists, the server still deploys, and every tool says how to connect it.
 
