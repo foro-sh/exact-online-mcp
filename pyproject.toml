@@ -31,9 +31,6 @@ select = ["E", "F", "I", "UP", "B", "ASYNC"]
 runtime = "python"
 icon = "icon.png"
 
-# Prefills Connect on the project's Env tab. Exact runs one host per region: outside the
-# Netherlands, edit both URLs there to your region's host (see the README).
-[tool.foro.grants.exact]
-authorization_endpoint = "https://start.exactonline.nl/api/oauth2/auth"
-token_endpoint = "https://start.exactonline.nl/api/oauth2/token"
-client_secret_name = "EXACT_CLIENT_SECRET"
+# No [tool.foro.grants.exact]: a declared grant takes fixed URLs, and Exact runs one host per
+# region (EXACT_REGION), so any host here is wrong for every other country. The blueprint signs
+# in on the region's host; a server deployed from this repo connects the grant by hand (README).
