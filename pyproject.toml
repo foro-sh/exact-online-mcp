@@ -30,6 +30,8 @@ select = ["E", "F", "I", "UP", "B", "ASYNC"]
 # package.json is only semantic-release tooling; this file is the MCP server.
 runtime = "python"
 icon = "icon.png"
+# Project storage for create_upload/upload_document: foro injects FORO_STORAGE_URL and FORO_STORAGE_TOKEN.
+storage = true
 
 # Prefills Connect on the project's Env tab. Exact runs one host per region: outside the
 # Netherlands, edit both URLs there to your region's host (see the README).
